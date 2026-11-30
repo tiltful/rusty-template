@@ -47,6 +47,11 @@ type = "bool"
 prompt = "Include Tokio directly? (async integrations enable it automatically)"
 default = true
 
+[placeholders.use_cache]
+type = "bool"
+prompt = "Include an in-process TTL cache (Tokio RwLock + HashMap)?"
+default = true
+
 [placeholders.use_tracing]
 type = "bool"
 prompt = "Include tracing and tracing-subscriber?"
