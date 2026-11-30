@@ -5,7 +5,7 @@
 #![forbid(unsafe_code)]
 
 {% if use_cache %}
-mod cache;
+pub mod cache;
 {% endif %}
 
 {% if architecture == "modular" %}
