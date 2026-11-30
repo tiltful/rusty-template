@@ -2,12 +2,12 @@
 //! # {{project-name}}
 //! {{description}}
 
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
 {% if use_cache %}
 pub mod cache;
 {% endif %}
-
-#![forbid(unsafe_code)]
-#![deny(missing_docs)]
 
 /// Returns a friendly greeting.
 ///
