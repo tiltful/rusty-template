@@ -2,6 +2,10 @@
 //! # {{project-name}}
 //! {{description}}
 
+{% if use_cache %}
+pub mod cache;
+{% endif %}
+
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
