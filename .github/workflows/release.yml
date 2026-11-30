@@ -35,6 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
+      - uses: mozilla-actions/sccache-action@v0.0.9
         with:
           target: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
