@@ -4,6 +4,10 @@
 
 #![forbid(unsafe_code)]
 
+{% if use_cache %}
+mod cache;
+{% endif %}
+
 {% if architecture == "modular" %}
 mod app;
 mod presentation;
