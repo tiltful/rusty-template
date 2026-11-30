@@ -33,7 +33,7 @@ Generated from [rusty-template](https://github.com/tiltful/rusty-template), a ba
 
 - 🦀 **Modern Rust** — Rust 2024 edition, stable toolchain and unsafe-code prohibition
 - 🧱 **Architecture profiles** — minimal, modular or domain-driven design (DDD)
-- 🧩 **Optional integrations** — Tokio, Axum, tracing, SQLx, Redis, reqwest and typed configuration
+- 🧩 **Optional integrations** — Tokio, Axum, tracing, SQLx, Redis, reqwest, typed configuration and an in-process TTL cache
 - ⚙️ **Configuration** — optional TOML and .env files with environment-variable overrides
 {% if crate_type == "bin" %}
 - 📦 **Container-ready** — cargo-chef multi-stage build, static musl binary and minimal scratch runtime
