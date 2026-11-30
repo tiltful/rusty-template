@@ -105,3 +105,6 @@ ignore = ["src/app.rs"]
 
 [conditional.'use_config == false']
 ignore = ["config.toml"]
+
+[conditional.'use_cache == false']
+ignore = ["src/cache.rs"]
