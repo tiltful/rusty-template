@@ -18,7 +18,7 @@ unsafe_code = "forbid"
 anyhow = "1"
 {% endif %}
 {% endif %}
-{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest %}
+{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_cache %}
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "sync", "net", "fs", "io-util"] }
 {% endif %}
 {% if use_tracing %}
