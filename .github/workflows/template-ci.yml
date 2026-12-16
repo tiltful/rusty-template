@@ -140,7 +140,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
       - name: Validate commit message format
         run: |
           ls -la .commit-message.py tests/test_commit_message.py
