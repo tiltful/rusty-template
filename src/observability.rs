@@ -69,6 +69,7 @@ pub fn init() -> anyhow::Result<Telemetry> {
         .with(tracing_subscriber::fmt::layer().json())
         .with(telemetry_layer)
         .try_init()?;
+    tracing::info!("OpenTelemetry exporters initialized");
 
     Ok(Telemetry { tracer_provider, meter_provider })
 }
