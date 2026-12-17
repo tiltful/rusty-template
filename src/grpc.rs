@@ -78,6 +78,7 @@ pub async fn serve(port: u16) -> anyhow::Result<()> {
         .register_encoded_file_descriptor_set(tonic::include_file_descriptor_set!(
             "greeting_descriptor"
         ))
+        .register_encoded_file_descriptor_set(tonic_health::pb::FILE_DESCRIPTOR_SET)
         .build_v1()?;
 
     Server::builder()

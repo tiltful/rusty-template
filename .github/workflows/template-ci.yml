@@ -206,6 +206,8 @@ jobs:
       - name: Install Buf
         if: matrix.use_grpc
         uses: bufbuild/buf-setup-action@v1
+        with:
+          github_token: ${{ github.token }}
       - name: Install cargo-generate
         uses: taiki-e/install-action@v2
         with:
