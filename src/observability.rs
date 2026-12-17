@@ -1,9 +1,9 @@
 //! OpenTelemetry exporters wired into the application's tracing subscriber.
 
 use opentelemetry::{metrics::Counter, trace::TracerProvider};
-use std::sync::OnceLock;
-use opentelemetry_otlp::{MetricExporter, SpanExporter, WithTonicConfig};
+use opentelemetry_otlp::{MetricExporter, SpanExporter};
 use opentelemetry_sdk::{metrics::SdkMeterProvider, trace::SdkTracerProvider, Resource};
+use std::sync::OnceLock;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Keeps telemetry providers alive until the application shuts down.
@@ -77,5 +77,8 @@ pub fn init() -> anyhow::Result<Telemetry> {
         .try_init()?;
     tracing::info!("OpenTelemetry exporters initialized");
 
-    Ok(Telemetry { tracer_provider, meter_provider })
+    Ok(Telemetry {
+        tracer_provider,
+        meter_provider,
+    })
 }
