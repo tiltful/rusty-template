@@ -178,7 +178,11 @@ async fn main() -> anyhow::Result<()> {
     {% endif %}
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     {% if use_tracing %}
+    {% if use_grpc %}
+    tracing::info!("HTTP/gRPC server listening on {}", listener.local_addr()?);
+    {% else %}
     tracing::info!("HTTP server listening on {}", listener.local_addr()?);
+    {% endif %}
     {% endif %}
     {% if use_grpc %}
     let app = grpc::merge_into(app).await?;
