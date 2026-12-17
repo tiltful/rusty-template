@@ -19,6 +19,11 @@ mod tests {
             .expect("greeting should succeed")
             .into_inner();
 
+        let encoded = prost::Message::encode_to_vec(&response);
+        let decoded = <SayHelloResponse as prost::Message>::decode(encoded.as_slice())
+            .expect("greeting response should decode");
+
+        assert_eq!(decoded, response);
         assert_eq!(response.message, "Hello, Tilt!");
     }
 
