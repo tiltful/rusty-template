@@ -181,23 +181,11 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("HTTP server listening on {}", listener.local_addr()?);
     {% endif %}
     {% if use_grpc %}
-    let grpc_port = std::env::var("GRPC_PORT")
-        .unwrap_or_else(|_| "50051".to_owned())
-        .parse::<u16>()?;
-    tokio::try_join!(
-        async {
-            axum::serve(listener, app)
-                .with_graceful_shutdown(shutdown_signal())
-                .await?;
-            Ok(())
-        },
-        grpc::serve(grpc_port),
-    )?;
-    {% else %}
+    let app = grpc::merge_into(app).await?;
+    {% endif %}
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
-    {% endif %}
     Ok(())
 }
 {% elsif use_tokio or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability %}
@@ -218,10 +206,10 @@ async fn main() -> anyhow::Result<()> {
     run_architecture();
     {% endif %}
     {% if use_grpc %}
-    let grpc_port = std::env::var("GRPC_PORT")
-        .unwrap_or_else(|_| "50051".to_owned())
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "3000".to_owned())
         .parse::<u16>()?;
-    grpc::serve(grpc_port).await?;
+    grpc::serve(port).await?;
     {% endif %}
     Ok(())
 }
