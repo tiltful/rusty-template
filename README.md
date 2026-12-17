@@ -144,7 +144,7 @@ Settings are loaded in this order:
 2. .env (optional)
 3. Process environment variables (highest priority)
 
-The HTTP port defaults to 3000 and can be overridden with APP_PORT. It is parsed as a u16, so invalid or out-of-range values fail at startup.
+The application listener port defaults to 3000 and can be overridden with APP_PORT. It is parsed as a u16, so invalid or out-of-range values fail at startup.
 
 Copy the example environment file before adding local values:
 
