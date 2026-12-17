@@ -361,6 +361,22 @@ jobs:
         env:
           APP_PORT: "8080"
         run: cargo test --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml
+      - name: Smoke test standalone gRPC
+        if: matrix.use_grpc && !matrix.use_axum
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        env:
+          PORT: "3000"
+        run: |
+          cargo run > "${{ runner.temp }}/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if buf curl --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
       - name: Smoke test HTTP and gRPC on the shared port
         if: matrix.use_grpc && matrix.use_axum
         working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
