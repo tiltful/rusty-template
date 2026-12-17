@@ -43,7 +43,7 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "rus
 {% endif %}
 {% if use_grpc %}
 prost = "0.14"
-tonic = { version = "0.14.11", features = ["transport"] }
+tonic = { version = "0.14.11", features = ["transport", "router"] }
 tonic-prost = "0.14.11"
 tonic-health = "0.14.11"
 tonic-reflection = "0.14.11"
