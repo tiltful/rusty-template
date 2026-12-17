@@ -292,7 +292,13 @@ jobs:
             test -f "$project/buf.yaml"
             test -f "$project/proto/greeting/v1/greeting.proto"
             grep -q 'tonic = ' "$project/Cargo.toml"
+            grep -q '"router"' "$project/Cargo.toml"
             grep -q 'tonic-prost-build' "$project/Cargo.toml"
+            ! grep -q 'GRPC_PORT' "$project/.env.example"
+            if [ "${{ matrix.use_axum }}" = "true" ]; then
+              grep -q 'Routes::from(app)' "$project/src/grpc.rs"
+              grep -q 'grpc::merge_into(app)' "$project/src/main.rs"
+            fi
           else
             test ! -e "$project/build.rs"
             test ! -e "$project/proto"
@@ -355,6 +361,22 @@ jobs:
         env:
           APP_PORT: "8080"
         run: cargo test --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml
+      - name: Smoke test HTTP and gRPC on the shared port
+        if: matrix.use_grpc && matrix.use_axum
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: |
+          cargo run > "${{ runner.temp }}/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --http1.1 --fail --silent http://127.0.0.1:3000/ > "${{ runner.temp }}/http-response"; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q 'Hello' "${{ runner.temp }}/http-response"
+          buf curl --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response"
+          grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
       - name: Rustdoc
         run: cargo doc --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml --no-deps
       - name: Check dependency usage
