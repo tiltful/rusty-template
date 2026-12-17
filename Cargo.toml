@@ -14,14 +14,14 @@ unsafe_code = "forbid"
 
 [dependencies]
 {% if crate_type == "bin" %}
-{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_config %}
+{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_config or use_grpc or use_observability %}
 anyhow = "1"
 {% endif %}
 {% endif %}
 {% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest %}
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "sync", "net", "fs", "io-util"] }
 {% endif %}
-{% if use_tracing %}
+{% if use_tracing or use_observability %}
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
 tracing-error = "0.2"
@@ -41,11 +41,30 @@ redis = { version = "1", default-features = false, features = ["tokio-comp", "co
 {% if use_reqwest %}
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "query"] }
 {% endif %}
+{% if use_grpc %}
+prost = "0.14"
+tonic = { version = "0.14.11", features = ["transport"] }
+tonic-prost = "0.14.11"
+tonic-health = "0.14.11"
+tonic-reflection = "0.14.11"
+{% endif %}
+{% if use_observability %}
+opentelemetry = "0.33.1"
+opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.33.1", features = ["trace", "metrics", "grpc-tonic"] }
+tracing-opentelemetry = "0.34.0"
+{% endif %}
 {% if use_config %}
 config = "0.15"
 dotenvy = "0.15"
 serde = { version = "1", features = ["derive"] }
 {% endif %}
+{% if use_grpc %}
+[build-dependencies]
+tonic-prost-build = "0.14.11"
+protoc-bin-vendored = "3"
+{% endif %}
+
 {% if crate_type == "lib" %}
 [dev-dependencies]
 criterion = "0.7"

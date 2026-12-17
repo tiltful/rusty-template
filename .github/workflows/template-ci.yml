@@ -36,6 +36,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-axum
             crate_type: bin
             architecture: minimal
@@ -47,6 +49,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-axum-no-tracing
             crate_type: bin
             architecture: minimal
@@ -58,6 +62,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: library
             crate_type: lib
             architecture: minimal
@@ -69,6 +75,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-minimal
             crate_type: bin
             architecture: minimal
@@ -80,6 +88,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-config-only
             crate_type: bin
             architecture: minimal
@@ -102,6 +112,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-ddd
             crate_type: bin
             architecture: ddd
@@ -113,6 +125,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-ddd-axum
             crate_type: bin
             architecture: ddd
@@ -124,6 +138,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-integrations
             crate_type: bin
             architecture: minimal
@@ -157,6 +173,9 @@ jobs:
             echo "Invalid commit header unexpectedly passed"
             exit 1
           fi
+      - name: Install Buf
+        if: matrix.use_grpc
+        uses: bufbuild/buf-setup-action@v1
       - name: Install cargo-generate
         uses: taiki-e/install-action@v2
         with:
@@ -179,6 +198,8 @@ jobs:
           use_redis=${{ matrix.use_redis }}
           use_reqwest=${{ matrix.use_reqwest }}
           use_config=${{ matrix.use_config }}
+          use_grpc=${{ matrix.use_grpc }}
+          use_observability=${{ matrix.use_observability }}
           EOF
           cd "${{ runner.temp }}"
           cargo generate --path "$GITHUB_WORKSPACE" --name smoke-${{ matrix.name }} --${{ matrix.crate_type }} --vcs none --silent --template-values-file "${{ runner.temp }}/template-values.txt"
@@ -234,6 +255,26 @@ jobs:
             grep -q '^\[tasks.run\]' "$project/Makefile.toml"
             grep -q '^\[tasks.docker-build\]' "$project/Makefile.toml"
           fi
+          if [ "${{ matrix.use_grpc }}" = "true" ]; then
+            test -f "$project/build.rs"
+            test -f "$project/buf.yaml"
+            test -f "$project/proto/greeting/v1/greeting.proto"
+            grep -q 'tonic = ' "$project/Cargo.toml"
+            grep -q 'tonic-prost-build' "$project/Cargo.toml"
+          else
+            test ! -e "$project/build.rs"
+            test ! -e "$project/proto"
+            test ! -e "$project/buf.yaml"
+          fi
+          if [ "${{ matrix.use_observability }}" = "true" ]; then
+            test -f "$project/src/observability.rs"
+            test -f "$project/docker-compose.observability.yml"
+            test -f "$project/observability/otel-collector.yaml"
+            grep -q 'opentelemetry-otlp' "$project/Cargo.toml"
+          else
+            test ! -e "$project/src/observability.rs"
+            test ! -e "$project/docker-compose.observability.yml"
+          fi
           if [ "${{ matrix.use_config }}" = "true" ]; then
             grep -q '## ⚙️ Configuration' "$project/README.md"
             test -f "$project/config.toml"
@@ -268,6 +309,10 @@ jobs:
               with (project / name).open("rb") as file:
                   tomllib.load(file)
           PY
+      - name: Lint protobuf schemas
+        if: matrix.use_grpc
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: buf lint
       - name: Format
         run: cargo fmt --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml --all -- --check
       - name: Check
@@ -283,7 +328,7 @@ jobs:
       - name: Check dependency usage
         run: cargo machete "${{ runner.temp }}/smoke-${{ matrix.name }}"
       - name: Build binary Docker image
-        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations'
+        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel'
         run: docker build -t smoke-template:ci ${{ runner.temp }}/smoke-${{ matrix.name }}
 
   dependency-security:

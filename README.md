@@ -33,7 +33,7 @@ Generated from [rusty-template](https://github.com/tiltful/rusty-template), a ba
 
 - 🦀 **Modern Rust** — Rust 2024 edition, stable toolchain and unsafe-code prohibition
 - 🧱 **Architecture profiles** — minimal, modular or domain-driven design (DDD)
-- 🧩 **Optional integrations** — Tokio, Axum, tracing, SQLx, Redis, reqwest and typed configuration
+- 🧩 **Optional integrations** — Tokio, Axum, Tonic gRPC, Buf v2, OpenTelemetry, SQLx, Redis, reqwest and typed configuration
 - ⚙️ **Configuration** — optional TOML and .env files with environment-variable overrides
 {% if crate_type == "bin" %}
 - 📦 **Container-ready** — cargo-chef multi-stage build, static musl binary and minimal scratch runtime
@@ -71,6 +71,11 @@ Integrations are opt-in. Enable only what your project actually uses.
 | tracing + tracing-subscriber + tracing-error | Structured, contextual application logs |
 | SQLx | Async database access (PostgreSQL) |
 | Redis | Cache, state and message-oriented workloads |
+{% if use_grpc %}| Tonic + Prost | gRPC server/client and Protocol Buffers |
+| Buf v2 | Protobuf schema linting and breaking-change checks |
+{% endif %}{% if use_observability %}| OpenTelemetry | Distributed traces and metrics over OTLP |
+| Grafana + Tempo + Prometheus | Local observability stack |
+{% endif %}
 | reqwest | HTTP client with rustls |
 | config + dotenvy | Layered application configuration |
 
@@ -165,6 +170,26 @@ The included Dockerfile uses cargo-chef for dependency planning, builds a static
 docker build -t {{project-name}} .
 docker run --rm -p 3000:3000 {{project-name}}
 ```
+{% endif %}
+
+
+{% if use_grpc %}
+## 🔌 gRPC and Protocol Buffers
+
+The optional gRPC integration uses Tonic and Prost. The service definition lives in proto/greeting/v1/greeting.proto; Cargo compiles it through tonic-prost-build with a vendored protoc binary, so local builds do not depend on a system-wide protoc installation.
+
+Buf v2 provides schema linting and breaking-change checks. Run buf lint or buf breaking --against .git#branch=main. The gRPC server listens on GRPC_PORT (default 50051), independently from the Axum HTTP listener. It includes the standard gRPC health service and server reflection.
+
+{% endif %}
+{% if use_observability %}
+## 📈 Observability
+
+OpenTelemetry is integrated into the existing tracing subscriber rather than introducing a second logging stack. Traces and metrics are exported over OTLP to the OpenTelemetry Collector. The local stack includes Collector, Tempo, Prometheus and Grafana.
+
+Start it with docker compose -f docker-compose.observability.yml up -d. Grafana is available at http://localhost:3001, Prometheus at http://localhost:9090 and Tempo at http://localhost:3200.
+
+Configure OTEL_EXPORTER_OTLP_ENDPOINT when the collector is not reachable at the default localhost endpoint. Set OTEL_SERVICE_NAME to override the service name.
+
 {% endif %}
 
 ## 🧪 Quality & security

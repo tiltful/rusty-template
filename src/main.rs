@@ -15,6 +15,12 @@ mod infrastructure;
 mod presentation;
 mod state;
 {% endif %}
+{% if use_grpc %}
+mod grpc;
+{% endif %}
+{% if use_observability %}
+mod observability;
+{% endif %}
 
 {% if use_tracing %}
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
@@ -127,7 +133,9 @@ async fn shutdown_signal() {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    {% if use_tracing %}
+    {% if use_observability %}
+    let _telemetry = observability::init()?;
+    {% elsif use_tracing %}
     init_tracing();
     {% endif %}
     {% if use_config %}
@@ -170,15 +178,32 @@ async fn main() -> anyhow::Result<()> {
     {% if use_tracing %}
     tracing::info!("HTTP server listening on {}", listener.local_addr()?);
     {% endif %}
+    {% if use_grpc %}
+    let grpc_port = std::env::var("GRPC_PORT")
+        .unwrap_or_else(|_| "50051".to_owned())
+        .parse::<u16>()?;
+    tokio::try_join!(
+        async {
+            axum::serve(listener, app)
+                .with_graceful_shutdown(shutdown_signal())
+                .await?;
+            anyhow::Ok(())
+        },
+        grpc::serve(grpc_port),
+    )?;
+    {% else %}
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    {% endif %}
     Ok(())
 }
-{% elsif use_tokio or use_sqlx or use_redis or use_reqwest %}
+{% elsif use_tokio or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability %}
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    {% if use_tracing %}
+    {% if use_observability %}
+    let _telemetry = observability::init()?;
+    {% elsif use_tracing %}
     init_tracing();
     tracing::info!("Application started");
     {% endif %}
@@ -189,6 +214,12 @@ async fn main() -> anyhow::Result<()> {
     {% endif %}
     {% if architecture != "minimal" %}
     run_architecture();
+    {% endif %}
+    {% if use_grpc %}
+    let grpc_port = std::env::var("GRPC_PORT")
+        .unwrap_or_else(|_| "50051".to_owned())
+        .parse::<u16>()?;
+    grpc::serve(grpc_port).await?;
     {% endif %}
     Ok(())
 }
