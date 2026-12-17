@@ -18,7 +18,6 @@ mod tests {
             .await
             .expect("greeting should succeed")
             .into_inner();
-        let _encoded = prost::Message::encode_to_vec(&response);
 
         assert_eq!(response.message, "Hello, Tilt!");
     }
@@ -40,8 +39,11 @@ use proto::{
     greeting_service_server::{GreetingService, GreetingServiceServer},
     SayHelloRequest, SayHelloResponse,
 };
-use tonic::{transport::Server, Request, Response, Status};
+use tonic::{Request, Response, Status};
 use tonic_prost as _;
+{% unless use_axum %}
+use tonic::transport::Server;
+{% endunless %}
 
 #[derive(Debug, Default)]
 struct Greeting;
@@ -72,7 +74,7 @@ impl GreetingService for Greeting {
 /// HTTP and gRPC then share the same TCP listener. Axum handles HTTP routes,
 /// while Tonic dispatches requests by their gRPC service path.
 pub async fn merge_into(app: axum::Router) -> anyhow::Result<axum::Router> {
-    let (mut health_reporter, health_service) = tonic_health::server::health_reporter();
+    let (health_reporter, health_service) = tonic_health::server::health_reporter();
     health_reporter
         .set_serving::<GreetingServiceServer<Greeting>>()
         .await;
@@ -93,10 +95,11 @@ pub async fn merge_into(app: axum::Router) -> anyhow::Result<axum::Router> {
 }
 {% endif %}
 
+{% unless use_axum %}
 /// Runs the gRPC server with health checking and server reflection.
 pub async fn serve(port: u16) -> anyhow::Result<()> {
     let addr = ([0, 0, 0, 0], port).into();
-    let (mut health_reporter, health_service) = tonic_health::server::health_reporter();
+    let (health_reporter, health_service) = tonic_health::server::health_reporter();
     health_reporter
         .set_serving::<GreetingServiceServer<Greeting>>()
         .await;
@@ -130,3 +133,4 @@ pub async fn serve(port: u16) -> anyhow::Result<()> {
         .await?;
     Ok(())
 }
+{% endunless %}
