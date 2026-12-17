@@ -3,7 +3,7 @@
 use opentelemetry::{metrics::Counter, trace::TracerProvider};
 use std::sync::OnceLock;
 use opentelemetry_otlp::{MetricExporter, SpanExporter, WithTonicConfig};
-use opentelemetry_sdk::{metrics::SdkMeterProvider, trace::SdkTracerProvider};
+use opentelemetry_sdk::{metrics::SdkMeterProvider, trace::SdkTracerProvider, Resource};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Keeps telemetry providers alive until the application shuts down.
@@ -50,13 +50,19 @@ pub fn record_grpc_request() {
 
 /// Initializes OTLP trace and metric exporters and connects tracing spans to OpenTelemetry.
 pub fn init() -> anyhow::Result<Telemetry> {
+    let service_name = std::env::var("OTEL_SERVICE_NAME")
+        .unwrap_or_else(|_| env!("CARGO_PKG_NAME").to_owned());
+    let resource = Resource::builder().with_service_name(service_name).build();
+
     let span_exporter = SpanExporter::builder().with_tonic().build()?;
     let tracer_provider = SdkTracerProvider::builder()
+        .with_resource(resource.clone())
         .with_batch_exporter(span_exporter)
         .build();
 
     let metric_exporter = MetricExporter::builder().with_tonic().build()?;
     let meter_provider = SdkMeterProvider::builder()
+        .with_resource(resource)
         .with_periodic_exporter(metric_exporter)
         .build();
     opentelemetry::global::set_meter_provider(meter_provider.clone());
