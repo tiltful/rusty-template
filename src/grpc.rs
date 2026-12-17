@@ -66,6 +66,33 @@ impl GreetingService for Greeting {
     }
 }
 
+{% if use_axum %}
+/// Merges the gRPC services into the existing Axum router.
+///
+/// HTTP and gRPC then share the same TCP listener. Axum handles HTTP routes,
+/// while Tonic dispatches requests by their gRPC service path.
+pub async fn merge_into(app: axum::Router) -> anyhow::Result<axum::Router> {
+    let (mut health_reporter, health_service) = tonic_health::server::health_reporter();
+    health_reporter
+        .set_serving::<GreetingServiceServer<Greeting>>()
+        .await;
+
+    let reflection = tonic_reflection::server::Builder::configure()
+        .register_encoded_file_descriptor_set(tonic::include_file_descriptor_set!(
+            "greeting_descriptor"
+        ))
+        .register_encoded_file_descriptor_set(tonic_health::pb::FILE_DESCRIPTOR_SET)
+        .build_v1()?;
+
+    Ok(tonic::service::Routes::from(app)
+        .add_service(health_service)
+        .add_service(reflection)
+        .add_service(GreetingServiceServer::new(Greeting))
+        .prepare()
+        .into_axum_router())
+}
+{% endif %}
+
 /// Runs the gRPC server with health checking and server reflection.
 pub async fn serve(port: u16) -> anyhow::Result<()> {
     let addr = ([0, 0, 0, 0], port).into();
