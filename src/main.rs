@@ -135,6 +135,7 @@ async fn shutdown_signal() {
 async fn main() -> anyhow::Result<()> {
     {% if use_observability %}
     let _telemetry = observability::init()?;
+    tracing::info!("OpenTelemetry initialized");
     {% elsif use_tracing %}
     init_tracing();
     {% endif %}

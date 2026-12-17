@@ -16,9 +16,11 @@ mod tests {
                 name: "Tilt".to_owned(),
             }))
             .await
-            .expect("greeting should succeed");
+            .expect("greeting should succeed")
+            .into_inner();
+        let _encoded = prost::Message::encode_to_vec(&response);
 
-        assert_eq!(response.into_inner().message, "Hello, Tilt!");
+        assert_eq!(response.message, "Hello, Tilt!");
     }
 
     #[tokio::test]
@@ -39,12 +41,16 @@ use proto::{
     SayHelloRequest, SayHelloResponse,
 };
 use tonic::{transport::Server, Request, Response, Status};
+use tonic_prost as _;
 
 #[derive(Debug, Default)]
 struct Greeting;
 
 #[tonic::async_trait]
 impl GreetingService for Greeting {
+    {% if use_tracing or use_observability %}
+    #[tracing::instrument(skip(self, request))]
+    {% endif %}
     async fn say_hello(
         &self,
         request: Request<SayHelloRequest>,
