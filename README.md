@@ -178,7 +178,7 @@ docker run --rm -p 3000:3000 {{project-name}}
 
 The optional gRPC integration uses Tonic and Prost. The service definition lives in proto/greeting/v1/greeting.proto; Cargo compiles it through tonic-prost-build with a vendored protoc binary, so local builds do not depend on a system-wide protoc installation.
 
-Buf v2 provides schema linting and breaking-change checks. Run `buf lint` or `buf breaking --against .git#branch=main`. When Axum is enabled, Tonic services are composed into the Axum router with `tonic::service::Routes`, so HTTP/1.1 and HTTP/2 (gRPC) share the same TCP listener and `PORT` (default 3000). When gRPC is enabled without Axum, the standalone Tonic server uses that same `PORT` setting. The integration includes the standard gRPC health service and server reflection.
+Buf v2 provides schema linting and breaking-change checks. Run `buf lint` or `buf breaking --against .git#branch=main`. When Axum is enabled, Tonic services are composed into the Axum router with `tonic::service::Routes`, so HTTP/1.1 and HTTP/2 (gRPC) share the same TCP listener. The listener defaults to port 3000: configure it with `APP_PORT` when typed configuration is enabled, or `PORT` otherwise. The standalone Tonic server uses the same port-selection rule. The integration includes the standard gRPC health service and server reflection.
 
 {% endif %}
 {% if use_observability %}
