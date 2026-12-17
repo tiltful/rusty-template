@@ -198,7 +198,7 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("Application started");
     {% endif %}
     {% if use_config %}
-    let _settings = init_integrations()?;
+    let settings = init_integrations()?;
     {% elsif use_sqlx or use_redis or use_reqwest %}
     init_integrations()?;
     {% endif %}
@@ -206,9 +206,13 @@ async fn main() -> anyhow::Result<()> {
     run_architecture();
     {% endif %}
     {% if use_grpc %}
+    {% if use_config %}
+    let port = settings.port;
+    {% else %}
     let port = std::env::var("PORT")
         .unwrap_or_else(|_| "3000".to_owned())
         .parse::<u16>()?;
+    {% endif %}
     grpc::serve(port).await?;
     {% endif %}
     Ok(())
