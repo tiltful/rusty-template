@@ -93,7 +93,7 @@ use axum::{routing::get, Router};
 use axum::{extract::State, routing::get, Router};
 {% endif %}
 use tower_http::compression::CompressionLayer;
-{% if use_tracing %}
+{% if use_tracing or use_observability %}
 use tower_http::trace::TraceLayer;
 {% endif %}
 
@@ -164,7 +164,7 @@ async fn main() -> anyhow::Result<()> {
         .with_state(state)
         .layer(CompressionLayer::new());
 {% endif %}
-    {% if use_tracing %}
+    {% if use_tracing or use_observability %}
     let app = app.layer(TraceLayer::new_for_http());
     {% endif %}
     {% if use_config %}

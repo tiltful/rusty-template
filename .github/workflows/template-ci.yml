@@ -101,6 +101,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: true
+            use_grpc: false
+            use_observability: false
           - name: binary-modular
             crate_type: bin
             architecture: modular
@@ -151,6 +153,34 @@ jobs:
             use_redis: true
             use_reqwest: true
             use_config: true
+            use_grpc: false
+            use_observability: false
+          - name: binary-grpc
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: true
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: false
+          - name: binary-axum-grpc-otel
+            crate_type: bin
+            architecture: modular
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -328,7 +358,7 @@ jobs:
       - name: Check dependency usage
         run: cargo machete "${{ runner.temp }}/smoke-${{ matrix.name }}"
       - name: Build binary Docker image
-        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel'
+        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel' || matrix.name == 'binary-axum-grpc-otel'
         run: docker build -t smoke-template:ci ${{ runner.temp }}/smoke-${{ matrix.name }}
 
   dependency-security:
