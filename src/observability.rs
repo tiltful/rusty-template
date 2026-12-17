@@ -1,6 +1,7 @@
 //! OpenTelemetry exporters wired into the application's tracing subscriber.
 
-use opentelemetry::trace::TracerProvider;
+use opentelemetry::{metrics::Counter, trace::TracerProvider};
+use std::sync::OnceLock;
 use opentelemetry_otlp::{MetricExporter, SpanExporter, WithTonicConfig};
 use opentelemetry_sdk::{metrics::SdkMeterProvider, trace::SdkTracerProvider};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
@@ -20,6 +21,31 @@ impl Drop for Telemetry {
             eprintln!("failed to shut down meter provider: {error}");
         }
     }
+}
+
+static HTTP_REQUESTS: OnceLock<Counter<u64>> = OnceLock::new();
+static GRPC_REQUESTS: OnceLock<Counter<u64>> = OnceLock::new();
+
+/// Records an HTTP request in the OpenTelemetry metrics pipeline.
+pub fn record_http_request() {
+    HTTP_REQUESTS
+        .get_or_init(|| {
+            opentelemetry::global::meter(env!("CARGO_PKG_NAME"))
+                .u64_counter("http.server.requests")
+                .build()
+        })
+        .add(1, &[]);
+}
+
+/// Records a gRPC request in the OpenTelemetry metrics pipeline.
+pub fn record_grpc_request() {
+    GRPC_REQUESTS
+        .get_or_init(|| {
+            opentelemetry::global::meter(env!("CARGO_PKG_NAME"))
+                .u64_counter("grpc.server.requests")
+                .build()
+        })
+        .add(1, &[]);
 }
 
 /// Initializes OTLP trace and metric exporters and connects tracing spans to OpenTelemetry.

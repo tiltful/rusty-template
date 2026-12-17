@@ -150,7 +150,7 @@ async fn main() -> anyhow::Result<()> {
 
 {% if architecture == "minimal" %}
     let app = Router::new()
-        .route("/", get(|| async { "Hello, world!" }))
+        .route("/", get(|| async { {% if use_observability %}observability::record_http_request(); {% endif %}"Hello, world!" }))
         .layer(CompressionLayer::new());
 {% else %}
     let state = state::AppState::default();
@@ -158,6 +158,7 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/",
             get(|State(state): State<state::AppState>| async move {
+                {% if use_observability %}observability::record_http_request();{% endif %}
                 presentation::greeting(&state)
             }),
         )

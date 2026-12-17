@@ -168,7 +168,7 @@ The included Dockerfile uses cargo-chef for dependency planning, builds a static
 
 ```sh
 docker build -t {{project-name}} .
-docker run --rm -p 3000:3000 {{project-name}}
+docker run --rm -p 3000:3000 {% if use_grpc %}-p 50051:50051 {% endif %}{{project-name}}
 ```
 {% endif %}
 

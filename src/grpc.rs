@@ -4,6 +4,36 @@ pub mod proto {
     tonic::include_proto!("greeting.v1");
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tonic::Request;
+
+    #[tokio::test]
+    async fn say_hello_uses_the_supplied_name() {
+        let response = Greeting
+            .say_hello(Request::new(SayHelloRequest {
+                name: "Tilt".to_owned(),
+            }))
+            .await
+            .expect("greeting should succeed");
+
+        assert_eq!(response.into_inner().message, "Hello, Tilt!");
+    }
+
+    #[tokio::test]
+    async fn say_hello_defaults_to_world_for_blank_names() {
+        let response = Greeting
+            .say_hello(Request::new(SayHelloRequest {
+                name: "  ".to_owned(),
+            }))
+            .await
+            .expect("greeting should succeed");
+
+        assert_eq!(response.into_inner().message, "Hello, world!");
+    }
+}
+
 use proto::{
     greeting_service_server::{GreetingService, GreetingServiceServer},
     SayHelloRequest, SayHelloResponse,
@@ -19,6 +49,9 @@ impl GreetingService for Greeting {
         &self,
         request: Request<SayHelloRequest>,
     ) -> Result<Response<SayHelloResponse>, Status> {
+        {% if use_observability %}
+        crate::observability::record_grpc_request();
+        {% endif %}
         let name = request.into_inner().name;
         let name = if name.trim().is_empty() { "world" } else { name.trim() };
         Ok(Response::new(SayHelloResponse {

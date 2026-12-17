@@ -358,7 +358,7 @@ jobs:
       - name: Check dependency usage
         run: cargo machete "${{ runner.temp }}/smoke-${{ matrix.name }}"
       - name: Build binary Docker image
-        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel' || matrix.name == 'binary-axum-grpc-otel'
+        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel'
         run: docker build -t smoke-template:ci ${{ runner.temp }}/smoke-${{ matrix.name }}
 
   dependency-security:
