@@ -189,7 +189,7 @@ async fn main() -> anyhow::Result<()> {
             axum::serve(listener, app)
                 .with_graceful_shutdown(shutdown_signal())
                 .await?;
-            anyhow::Ok(())
+            Ok(())
         },
         grpc::serve(grpc_port),
     )?;
