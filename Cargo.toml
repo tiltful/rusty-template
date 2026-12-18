@@ -56,8 +56,10 @@ tracing-opentelemetry = "0.34.0"
 {% endif %}
 {% if use_config %}
 config = "0.15"
-dotenvy = "0.15"
 serde = { version = "1", features = ["derive"] }
+{% endif %}
+{% if use_config or use_observability %}
+dotenvy = "0.15"
 {% endif %}
 {% if use_grpc %}
 [build-dependencies]
