@@ -57,6 +57,16 @@ type = "bool"
 prompt = "Include Axum web framework?"
 default = false
 
+[placeholders.use_grpc]
+type = "bool"
+prompt = "Include Tonic gRPC server, health checks and Buf v2 tooling?"
+default = false
+
+[placeholders.use_observability]
+type = "bool"
+prompt = "Include OpenTelemetry traces/metrics and local Grafana stack?"
+default = false
+
 [placeholders.use_sqlx]
 type = "bool"
 prompt = "Include SQLx (PostgreSQL)?"
@@ -88,6 +98,12 @@ ignore = ["NOTICE"]
 
 [hooks]
 init = ["scripts/init.rhai"]
+
+[conditional.'use_grpc == false']
+ignore = ["build.rs", "buf.yaml", "proto", "src/grpc.rs"]
+
+[conditional.'use_observability == false']
+ignore = ["src/observability.rs", "docker-compose.observability.yml", "observability"]
 
 [conditional.'architecture == "minimal"']
 ignore = ["src/state.rs", "src/app.rs", "src/presentation.rs", "src/domain", "src/infrastructure", "src/application"]

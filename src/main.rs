@@ -15,6 +15,12 @@ mod infrastructure;
 mod presentation;
 mod state;
 {% endif %}
+{% if use_grpc %}
+mod grpc;
+{% endif %}
+{% if use_observability %}
+mod observability;
+{% endif %}
 
 {% if use_tracing %}
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
@@ -25,6 +31,14 @@ fn init_tracing() {
         .with(tracing_error::ErrorLayer::default())
         .with(tracing_subscriber::fmt::layer().json())
         .init();
+}
+{% endif %}
+{% if use_config or use_observability %}
+fn load_dotenv() -> anyhow::Result<()> {
+    if std::path::Path::new(".env").is_file() {
+        dotenvy::dotenv()?;
+    }
+    Ok(())
 }
 {% endif %}
 {% if use_config %}
@@ -41,10 +55,6 @@ impl Default for Settings {
 }
 
 fn load_settings() -> anyhow::Result<Settings> {
-    if std::path::Path::new(".env").is_file() {
-        dotenvy::dotenv()?;
-    }
-
     Ok(config::Config::builder()
         .add_source(config::File::with_name("config").required(false))
         .add_source(config::Environment::with_prefix("APP").prefix_separator("_").separator("__").try_parsing(true))
@@ -87,7 +97,7 @@ use axum::{routing::get, Router};
 use axum::{extract::State, routing::get, Router};
 {% endif %}
 use tower_http::compression::CompressionLayer;
-{% if use_tracing %}
+{% if use_tracing or use_observability %}
 use tower_http::trace::TraceLayer;
 {% endif %}
 
@@ -127,7 +137,13 @@ async fn shutdown_signal() {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    {% if use_tracing %}
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
+    {% if use_observability %}
+    let _telemetry = observability::init()?;
+    tracing::info!("OpenTelemetry initialized");
+    {% elsif use_tracing %}
     init_tracing();
     {% endif %}
     {% if use_config %}
@@ -142,7 +158,7 @@ async fn main() -> anyhow::Result<()> {
 
 {% if architecture == "minimal" %}
     let app = Router::new()
-        .route("/", get(|| async { "Hello, world!" }))
+        .route("/", get(|| async { {% if use_observability %}observability::record_http_request(); {% endif %}"Hello, world!" }))
         .layer(CompressionLayer::new());
 {% else %}
     let state = state::AppState::default();
@@ -150,13 +166,14 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/",
             get(|State(state): State<state::AppState>| async move {
+                {% if use_observability %}observability::record_http_request();{% endif %}
                 presentation::greeting(&state)
             }),
         )
         .with_state(state)
         .layer(CompressionLayer::new());
 {% endif %}
-    {% if use_tracing %}
+    {% if use_tracing or use_observability %}
     let app = app.layer(TraceLayer::new_for_http());
     {% endif %}
     {% if use_config %}
@@ -168,33 +185,58 @@ async fn main() -> anyhow::Result<()> {
     {% endif %}
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     {% if use_tracing %}
+    {% if use_grpc %}
+    tracing::info!("HTTP/gRPC server listening on {}", listener.local_addr()?);
+    {% else %}
     tracing::info!("HTTP server listening on {}", listener.local_addr()?);
+    {% endif %}
+    {% endif %}
+    {% if use_grpc %}
+    let app = grpc::merge_into(app).await?;
     {% endif %}
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
 }
-{% elsif use_tokio or use_sqlx or use_redis or use_reqwest %}
+{% elsif use_tokio or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability %}
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    {% if use_tracing %}
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
+    {% if use_observability %}
+    let _telemetry = observability::init()?;
+    {% elsif use_tracing %}
     init_tracing();
     tracing::info!("Application started");
     {% endif %}
     {% if use_config %}
-    let _settings = init_integrations()?;
+    let settings = init_integrations()?;
     {% elsif use_sqlx or use_redis or use_reqwest %}
     init_integrations()?;
     {% endif %}
     {% if architecture != "minimal" %}
     run_architecture();
     {% endif %}
+    {% if use_grpc %}
+    {% if use_config %}
+    let port = settings.port;
+    {% else %}
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "3000".to_owned())
+        .parse::<u16>()?;
+    {% endif %}
+    grpc::serve(port).await?;
+    {% endif %}
     Ok(())
 }
 {% else %}
 {% if use_config %}
 fn main() -> anyhow::Result<()> {
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
     {% if use_tracing %}
     init_tracing();
     {% endif %}
@@ -210,6 +252,9 @@ fn main() -> anyhow::Result<()> {
 }
 {% else %}
 fn main() {
+    {% if use_config or use_observability %}
+    load_dotenv().expect("failed to load .env");
+    {% endif %}
     {% if architecture != "minimal" %}
     run_architecture();
     {% elsif use_tracing %}

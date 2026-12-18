@@ -4,6 +4,10 @@ default_to_workspace = false
 
 [env]
 RUST_BACKTRACE = "1"
+{% if use_observability %}
+OTEL_EXPORTER_OTLP_ENDPOINT = "http://localhost:4317"
+OTEL_SERVICE_NAME = "{{project-name}}"
+{% endif %}
 CARGO_TERM_COLOR = "always"
 
 [tasks.default]
@@ -98,6 +102,30 @@ args = ["run", "--all-files"]
 [tasks.quality]
 description = "Run local quality gates"
 dependencies = ["fmt-check", "check", "clippy", "test"]
+
+{% if use_grpc %}
+[tasks.proto-lint]
+description = "Lint Protocol Buffer schemas with Buf v2"
+command = "buf"
+args = ["lint"]
+
+[tasks.proto-breaking]
+description = "Check protobuf compatibility against main"
+command = "buf"
+args = ["breaking", "--against", ".git#branch=main"]
+{% endif %}
+
+{% if use_observability %}
+[tasks.observability-up]
+description = "Start local observability stack"
+command = "docker"
+args = ["compose", "-f", "docker-compose.observability.yml", "up", "-d"]
+
+[tasks.observability-down]
+description = "Stop local observability stack"
+command = "docker"
+args = ["compose", "-f", "docker-compose.observability.yml", "down"]
+{% endif %}
 
 [tasks.ci]
 description = "Run full local CI"

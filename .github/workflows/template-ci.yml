@@ -36,6 +36,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-axum
             crate_type: bin
             architecture: minimal
@@ -47,6 +49,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-axum-no-tracing
             crate_type: bin
             architecture: minimal
@@ -58,6 +62,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: library
             crate_type: lib
             architecture: minimal
@@ -69,6 +75,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-minimal
             crate_type: bin
             architecture: minimal
@@ -80,6 +88,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-config-only
             crate_type: bin
             architecture: minimal
@@ -91,6 +101,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: true
+            use_grpc: false
+            use_observability: false
           - name: binary-modular
             crate_type: bin
             architecture: modular
@@ -102,6 +114,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-ddd
             crate_type: bin
             architecture: ddd
@@ -113,6 +127,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-ddd-axum
             crate_type: bin
             architecture: ddd
@@ -124,6 +140,8 @@ jobs:
             use_redis: false
             use_reqwest: false
             use_config: false
+            use_grpc: false
+            use_observability: false
           - name: binary-integrations
             crate_type: bin
             architecture: minimal
@@ -135,6 +153,86 @@ jobs:
             use_redis: true
             use_reqwest: true
             use_config: true
+            use_grpc: false
+            use_observability: false
+          - name: binary-grpc
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: true
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: false
+          - name: binary-axum-grpc
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: false
+          - name: binary-axum-otel
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: false
+            use_observability: true
+          - name: binary-grpc-otel
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
+          - name: library-grpc-otel
+            crate_type: lib
+            architecture: minimal
+            license: Apache-2.0
+            use_tokio: false
+            use_tracing: false
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
+          - name: binary-axum-grpc-otel
+            crate_type: bin
+            architecture: modular
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -157,6 +255,11 @@ jobs:
             echo "Invalid commit header unexpectedly passed"
             exit 1
           fi
+      - name: Install Buf
+        if: matrix.use_grpc
+        uses: bufbuild/buf-setup-action@v1
+        with:
+          github_token: ${{ github.token }}
       - name: Install cargo-generate
         uses: taiki-e/install-action@v2
         with:
@@ -179,6 +282,8 @@ jobs:
           use_redis=${{ matrix.use_redis }}
           use_reqwest=${{ matrix.use_reqwest }}
           use_config=${{ matrix.use_config }}
+          use_grpc=${{ matrix.use_grpc }}
+          use_observability=${{ matrix.use_observability }}
           EOF
           cd "${{ runner.temp }}"
           cargo generate --path "$GITHUB_WORKSPACE" --name smoke-${{ matrix.name }} --${{ matrix.crate_type }} --vcs none --silent --template-values-file "${{ runner.temp }}/template-values.txt"
@@ -218,6 +323,12 @@ jobs:
             test ! -e "$project/.github/workflows/release.yml"
             test -f "$project/src/lib.rs"
             test ! -e "$project/src/main.rs"
+            if [ "${{ matrix.use_grpc }}" = "true" ]; then
+              grep -q 'pub mod grpc;' "$project/src/lib.rs"
+            fi
+            if [ "${{ matrix.use_observability }}" = "true" ]; then
+              grep -q 'pub mod observability;' "$project/src/lib.rs"
+            fi
             test ! -e "$project/Dockerfile"
             ! grep -q '^\[tasks.run\]' "$project/Makefile.toml"
             ! grep -q '^\[tasks.docker-build\]' "$project/Makefile.toml"
@@ -233,6 +344,34 @@ jobs:
             test -f "$project/Dockerfile"
             grep -q '^\[tasks.run\]' "$project/Makefile.toml"
             grep -q '^\[tasks.docker-build\]' "$project/Makefile.toml"
+          fi
+          if [ "${{ matrix.use_grpc }}" = "true" ]; then
+            test -f "$project/src/grpc.rs"
+            test -f "$project/build.rs"
+            test -f "$project/buf.yaml"
+            test -f "$project/proto/greeting/v1/greeting.proto"
+            grep -q 'tonic = ' "$project/Cargo.toml"
+            grep -q '"router"' "$project/Cargo.toml"
+            grep -q 'tonic-prost-build' "$project/Cargo.toml"
+            ! grep -q 'GRPC_PORT' "$project/.env.example"
+            if [ "${{ matrix.use_axum }}" = "true" ]; then
+              grep -q 'Routes::from(app)' "$project/src/grpc.rs"
+              grep -q 'grpc::merge_into(app)' "$project/src/main.rs"
+            fi
+          else
+            test ! -e "$project/src/grpc.rs"
+            test ! -e "$project/build.rs"
+            test ! -e "$project/proto"
+            test ! -e "$project/buf.yaml"
+          fi
+          if [ "${{ matrix.use_observability }}" = "true" ]; then
+            test -f "$project/src/observability.rs"
+            test -f "$project/docker-compose.observability.yml"
+            test -f "$project/observability/otel-collector.yaml"
+            grep -q 'opentelemetry-otlp' "$project/Cargo.toml"
+          else
+            test ! -e "$project/src/observability.rs"
+            test ! -e "$project/docker-compose.observability.yml"
           fi
           if [ "${{ matrix.use_config }}" = "true" ]; then
             grep -q '## ⚙️ Configuration' "$project/README.md"
@@ -268,6 +407,14 @@ jobs:
               with (project / name).open("rb") as file:
                   tomllib.load(file)
           PY
+      - name: Validate observability Compose configuration
+        if: matrix.use_observability
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: docker compose -f docker-compose.observability.yml config --quiet
+      - name: Lint protobuf schemas
+        if: matrix.use_grpc
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: buf lint
       - name: Format
         run: cargo fmt --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml --all -- --check
       - name: Check
@@ -278,12 +425,44 @@ jobs:
         env:
           APP_PORT: "8080"
         run: cargo test --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml
+      - name: Smoke test standalone gRPC
+        if: matrix.crate_type == 'bin' && matrix.use_grpc && !matrix.use_axum
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        env:
+          PORT: "3000"
+        run: |
+          cargo run > "${{ runner.temp }}/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
+      - name: Smoke test HTTP and gRPC on the shared port
+        if: matrix.crate_type == 'bin' && matrix.use_grpc && matrix.use_axum
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: |
+          cargo run > "${{ runner.temp }}/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --http1.1 --fail --silent http://127.0.0.1:3000/ > "${{ runner.temp }}/http-response"; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q 'Hello' "${{ runner.temp }}/http-response"
+          buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response"
+          grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
       - name: Rustdoc
         run: cargo doc --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml --no-deps
       - name: Check dependency usage
         run: cargo machete "${{ runner.temp }}/smoke-${{ matrix.name }}"
       - name: Build binary Docker image
-        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations'
+        if: matrix.name == 'binary-minimal' || matrix.name == 'binary-integrations' || matrix.name == 'binary-axum-grpc-otel'
         run: docker build -t smoke-template:ci ${{ runner.temp }}/smoke-${{ matrix.name }}
 
   dependency-security:
