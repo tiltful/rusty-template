@@ -33,7 +33,7 @@ Generated from [rusty-template](https://github.com/tiltful/rusty-template), a ba
 
 - 🦀 **Modern Rust** — Rust 2024 edition, stable toolchain and unsafe-code prohibition
 - 🧱 **Architecture profiles** — minimal, modular or domain-driven design (DDD)
-- 🧩 **Optional integrations** — Tokio, Axum, Tonic gRPC, Buf v2, OpenTelemetry, SQLx, Redis, reqwest and typed configuration
+- 🧩 **Optional integrations** — Tokio, Axum, GraphQL, OpenAPI 3.1, Scalar, Tonic gRPC, Buf v2, OpenTelemetry, SQLx, Redis, reqwest and typed configuration
 - ⚙️ **Configuration** — optional TOML and .env files with environment-variable overrides
 {% if crate_type == "bin" %}
 - 📦 **Container-ready** — cargo-chef multi-stage build, static musl binary and minimal scratch runtime
@@ -68,6 +68,9 @@ Integrations are opt-in. Enable only what your project actually uses.
 | --- | --- |
 | Tokio | Async runtime |
 | Axum + tower-http | HTTP server, middleware and compression |
+{% if use_graphql %}| async-graphql + GraphiQL | GraphQL queries, mutations, depth/complexity limits and WebSocket subscriptions |
+{% endif %}{% if use_api_docs %}| utoipa + Scalar | OpenAPI 3.1 generation and interactive API reference |
+{% endif %}
 | tracing + tracing-subscriber + tracing-error | Structured, contextual application logs |
 | SQLx | Async database access (PostgreSQL) |
 | Redis | Cache, state and message-oriented workloads |
@@ -179,6 +182,18 @@ docker run --rm -p 3000:3000 {{project-name}}
 The optional gRPC integration uses Tonic and Prost. The service definition lives in proto/greeting/v1/greeting.proto; Cargo compiles it through tonic-prost-build with a vendored protoc binary, so local builds do not depend on a system-wide protoc installation.
 
 Buf v2 provides schema linting and breaking-change checks. Run `buf lint` or `buf breaking --against .git#branch=main`. When Axum is enabled, Tonic services are composed into the Axum router with `tonic::service::Routes`, so HTTP/1.1 and HTTP/2 (gRPC) share the same TCP listener. The listener defaults to port 3000: configure it with `APP_PORT` when typed configuration is enabled, or `PORT` otherwise. The standalone Tonic server uses the same port-selection rule. The integration includes the standard gRPC health service and server reflection.
+
+{% endif %}
+{% if use_graphql %}
+## 🕸️ GraphQL
+
+The optional GraphQL integration uses async-graphql and Axum. The HTTP endpoint is `/graphql`, the GraphiQL IDE is available at `/graphiql`, and WebSocket subscriptions are served at `/graphql/ws`. The example schema includes a greeting query, an echo mutation and a streaming counter subscription. Query depth and complexity are bounded by default; adjust the limits in `src/graphql.rs` to match your schema and threat model.
+
+{% endif %}
+{% if use_api_docs %}
+## 📚 API documentation
+
+The optional API documentation integration uses utoipa-axum to collect OpenAPI 3.1 metadata directly from Axum handlers. The interactive Scalar reference is served at `/docs`, the machine-readable document at `/openapi.json`, and example health/version endpoints at `/health` and `/version`. Add `#[utoipa::path]` metadata as you add endpoints so the published contract stays in sync with the implementation.
 
 {% endif %}
 {% if use_observability %}

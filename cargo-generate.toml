@@ -62,6 +62,16 @@ type = "bool"
 prompt = "Include Tonic gRPC server, health checks and Buf v2 tooling?"
 default = false
 
+[placeholders.use_graphql]
+type = "bool"
+prompt = "Include GraphQL API, GraphiQL IDE and WebSocket subscriptions? (enables Axum)"
+default = false
+
+[placeholders.use_api_docs]
+type = "bool"
+prompt = "Include OpenAPI 3.1 and Scalar API reference? (enables Axum)"
+default = false
+
 [placeholders.use_observability]
 type = "bool"
 prompt = "Include OpenTelemetry traces/metrics and local Grafana stack?"
@@ -91,7 +101,7 @@ default = false
 ignore = ["src/lib.rs", "benches"]
 
 [conditional.'crate_type == "lib"']
-ignore = ["src/main.rs", "Dockerfile", ".dockerignore", ".github/workflows/release.yml", "src/state.rs", "src/app.rs", "src/presentation.rs", "src/domain", "src/infrastructure", "src/application"]
+ignore = ["src/main.rs", "Dockerfile", ".dockerignore", ".github/workflows/release.yml", "src/state.rs", "src/app.rs", "src/presentation.rs", "src/domain", "src/infrastructure", "src/application", "src/graphql.rs", "src/api_docs.rs"]
 
 [conditional.'license == "MIT"']
 ignore = ["NOTICE"]
@@ -116,3 +126,9 @@ ignore = ["src/app.rs"]
 
 [conditional.'use_config == false']
 ignore = ["config.toml"]
+
+[conditional.'use_graphql == false']
+ignore = ["src/graphql.rs"]
+
+[conditional.'use_api_docs == false']
+ignore = ["src/api_docs.rs"]
