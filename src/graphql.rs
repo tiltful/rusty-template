@@ -10,7 +10,7 @@ use futures_util::{stream, Stream};
 /// The executable GraphQL schema shared by HTTP and WebSocket handlers.
 pub type AppSchema = Schema<QueryRoot, MutationRoot, SubscriptionRoot>;
 
-struct QueryRoot;
+pub struct QueryRoot;
 
 #[Object]
 impl QueryRoot {
@@ -26,7 +26,7 @@ impl QueryRoot {
     }
 }
 
-struct MutationRoot;
+pub struct MutationRoot;
 
 #[Object]
 impl MutationRoot {
@@ -36,7 +36,7 @@ impl MutationRoot {
     }
 }
 
-struct SubscriptionRoot;
+pub struct SubscriptionRoot;
 
 #[Subscription]
 impl SubscriptionRoot {
