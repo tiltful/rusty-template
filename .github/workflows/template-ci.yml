@@ -530,8 +530,12 @@ jobs:
             fi
             sleep 1
           done
-          if [ "${{ matrix.use_graphql || false }}" = "true" ] || [ "${{ matrix.use_api_docs || false }}" = "true" ] || [ "${{ matrix.architecture }}" = "modular" ] || [ "${{ matrix.architecture }}" = "ddd" ]; then
+          if [ "${{ matrix.use_graphql || false }}" = "true" ] || [ "${{ matrix.use_api_docs || false }}" = "true" ]; then
             grep -q 'Service is running' "${{ runner.temp }}/http-response"
+          elif [ "${{ matrix.architecture }}" = "modular" ]; then
+            grep -q 'Hello from the modular application!' "${{ runner.temp }}/http-response"
+          elif [ "${{ matrix.architecture }}" = "ddd" ]; then
+            grep -q 'Hello from the DDD application!' "${{ runner.temp }}/http-response"
           else
             grep -q 'Hello, world!' "${{ runner.temp }}/http-response"
           fi
