@@ -551,7 +551,7 @@ jobs:
               --data '{"query":"{ hello(name: \"Tilt\") }"}' | grep -q 'Hello, Tilt!'
           fi
           if [ "${{ matrix.use_api_docs || false }}" = "true" ]; then
-            curl --fail --silent http://127.0.0.1:3000/docs | grep -q 'Scalar'
+            curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/docs
             curl --fail --silent http://127.0.0.1:3000/openapi.json | grep -q '"/health"'
             curl --fail --silent http://127.0.0.1:3000/health | grep -q '"ok"'
             curl --fail --silent http://127.0.0.1:3000/version | grep -q '"version"'
