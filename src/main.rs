@@ -18,6 +18,12 @@ mod state;
 {% if use_grpc %}
 mod grpc;
 {% endif %}
+{% if use_graphql %}
+mod graphql;
+{% endif %}
+{% if use_api_docs %}
+mod api_docs;
+{% endif %}
 {% if use_observability %}
 mod observability;
 {% endif %}
@@ -90,7 +96,7 @@ fn init_integrations() -> anyhow::Result<{% if use_config %}Settings{% else %}()
     {% endif %}
 }
 {% endif %}
-{% if use_axum %}
+{% if use_axum or use_graphql or use_api_docs %}
 {% if architecture == "minimal" %}
 use axum::{routing::get, Router};
 {% else %}
@@ -99,6 +105,38 @@ use axum::{extract::State, routing::get, Router};
 use tower_http::compression::CompressionLayer;
 {% if use_tracing or use_observability %}
 use tower_http::trace::TraceLayer;
+{% endif %}
+
+{% if use_graphql or use_api_docs %}
+fn index_html() -> &'static str {
+    r#"<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{project-name}} API</title>
+  <style>
+    :root { font-family: ui-sans-serif, system-ui, sans-serif; color: #e8edf5; background: #101722; }
+    body { max-width: 760px; margin: 12vh auto; padding: 0 24px; }
+    h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin-bottom: .4rem; }
+    p { color: #a9b5c7; line-height: 1.6; }
+    nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2rem; }
+    a { color: #9dc5ff; border: 1px solid #34445a; border-radius: 10px; padding: 12px 16px; text-decoration: none; }
+    a:hover { background: #1d2b3d; }
+  </style>
+</head>
+<body>
+  <h1>{{project-name}}</h1>
+  <p>{{description}}</p>
+  <p>Service is running. Explore the available interfaces:</p>
+  <nav>
+    {% if use_api_docs %}<a href="/docs">REST API reference</a><a href="/openapi.json">OpenAPI JSON</a><a href="/health">Health</a><a href="/version">Version</a>{% endif %}
+    {% if use_graphql %}<a href="/graphiql">GraphiQL IDE</a><a href="/graphql">GraphQL endpoint</a>{% endif %}
+  </nav>
+</body>
+</html>"#
+}
 {% endif %}
 
 async fn shutdown_signal() {
@@ -147,7 +185,7 @@ async fn main() -> anyhow::Result<()> {
     init_tracing();
     {% endif %}
     {% if use_config %}
-    {% if use_axum %}
+    {% if use_axum or use_graphql or use_api_docs %}
     let settings = init_integrations()?;
     {% else %}
     let _settings = init_integrations()?;
@@ -158,7 +196,7 @@ async fn main() -> anyhow::Result<()> {
 
 {% if architecture == "minimal" %}
     let app = Router::new()
-        .route("/", get(|| async { {% if use_observability %}observability::record_http_request(); {% endif %}"Hello, world!" }))
+        .route("/", get(|| async { {% if use_observability %}observability::record_http_request(); {% endif %}{% if use_graphql or use_api_docs %}index_html(){% else %}"Hello, world!"{% endif %} }))
         .layer(CompressionLayer::new());
 {% else %}
     let state = state::AppState::default();
@@ -167,12 +205,18 @@ async fn main() -> anyhow::Result<()> {
             "/",
             get(|State(state): State<state::AppState>| async move {
                 {% if use_observability %}observability::record_http_request();{% endif %}
-                presentation::greeting(&state)
+                {% if use_graphql or use_api_docs %}let _ = state; index_html(){% else %}presentation::greeting(&state){% endif %}
             }),
         )
         .with_state(state)
         .layer(CompressionLayer::new());
 {% endif %}
+    {% if use_graphql %}
+    let app = app.merge(graphql::router());
+    {% endif %}
+    {% if use_api_docs %}
+    let app = app.merge(api_docs::router());
+    {% endif %}
     {% if use_tracing or use_observability %}
     let app = app.layer(TraceLayer::new_for_http());
     {% endif %}
@@ -268,12 +312,12 @@ fn main() {
 {% endif %}
 {% endif %}
 
-{% if architecture == "modular" and use_axum == false %}
+{% if architecture == "modular" and use_axum == false and use_graphql == false and use_api_docs == false %}
 fn run_architecture() {
     let state = state::AppState::default();
     println!("{}", presentation::greeting(&state));
 }
-{% elsif architecture == "ddd" and use_axum == false %}
+{% elsif architecture == "ddd" and use_axum == false and use_graphql == false and use_api_docs == false %}
 fn run_architecture() {
     let state = state::AppState::default();
     println!("{}", presentation::greeting(&state));
