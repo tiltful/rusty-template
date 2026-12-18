@@ -168,6 +168,32 @@ jobs:
             use_config: false
             use_grpc: true
             use_observability: false
+          - name: binary-axum-grpc
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: false
+          - name: binary-axum-otel
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: false
+            use_observability: true
           - name: binary-grpc-otel
             crate_type: bin
             architecture: minimal
@@ -360,6 +386,10 @@ jobs:
               with (project / name).open("rb") as file:
                   tomllib.load(file)
           PY
+      - name: Validate observability Compose configuration
+        if: matrix.use_observability
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: docker compose -f docker-compose.observability.yml config --quiet
       - name: Lint protobuf schemas
         if: matrix.use_grpc
         working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
