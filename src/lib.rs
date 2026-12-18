@@ -16,6 +16,15 @@ pub fn greeting() -> &'static str {
     "Hello, world!"
 }
 
+{% if use_grpc %}
+/// Tonic gRPC transport and generated Protocol Buffer types.
+pub mod grpc;
+{% endif %}
+{% if use_observability %}
+/// OpenTelemetry initialization and metrics helpers.
+pub mod observability;
+{% endif %}
+
 #[cfg(test)]
 mod tests {
     use super::*;
