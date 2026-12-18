@@ -16,11 +16,11 @@ unsafe_code = "forbid"
 {% if use_grpc or use_observability %}
 anyhow = "1"
 {% elsif crate_type == "bin" %}
-{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_config %}
+{% if use_tokio or use_axum or use_graphql or use_api_docs or use_sqlx or use_redis or use_reqwest or use_config %}
 anyhow = "1"
 {% endif %}
 {% endif %}
-{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability %}
+{% if use_tokio or use_axum or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability or crate_type == "bin" and use_graphql or crate_type == "bin" and use_api_docs %}
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "sync", "net", "fs", "io-util"] }
 {% endif %}
 {% if use_tracing or use_observability %}
@@ -28,7 +28,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
 tracing-error = "0.2"
 {% endif %}
-{% if use_axum %}
+{% if use_axum or crate_type == "bin" and use_graphql or crate_type == "bin" and use_api_docs %}
 axum = "0.8"
 tower-http = { version = "0.6", features = ["trace", "compression-gzip"] }
 {% endif %}
@@ -50,6 +50,16 @@ tonic-prost = "0.14.11"
 tonic-health = "0.14.11"
 tonic-reflection = "0.14.11"
 {% endif %}
+{% if crate_type == "bin" and use_graphql %}
+async-graphql = { version = "7", features = ["graphiql"] }
+async-graphql-axum = "7"
+futures-util = "0.3"
+{% endif %}
+{% if crate_type == "bin" and use_api_docs %}
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-axum = "0.3"
+utoipa-scalar = { version = "0.3", features = ["axum"] }
+{% endif %}
 {% if use_observability %}
 opentelemetry = "0.33.1"
 opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
@@ -58,6 +68,8 @@ tracing-opentelemetry = "0.34.0"
 {% endif %}
 {% if use_config %}
 config = "0.15"
+{% endif %}
+{% if use_config or crate_type == "bin" and use_api_docs %}
 serde = { version = "1", features = ["derive"] }
 {% endif %}
 {% if crate_type == "bin" %}
