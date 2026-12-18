@@ -1,5 +1,7 @@
 //! Tonic gRPC transport and service implementation.
 
+/// Generated Protocol Buffer messages and gRPC service definitions.
+#[allow(missing_docs)]
 pub mod proto {
     tonic::include_proto!("greeting.v1");
 }
