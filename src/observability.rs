@@ -1,9 +1,12 @@
 //! OpenTelemetry exporters wired into the application's tracing subscriber.
 
-use opentelemetry::{metrics::Counter, trace::TracerProvider};
+use opentelemetry::trace::TracerProvider;
+{% if use_axum or use_grpc %}
+use opentelemetry::metrics::Counter;
+use std::sync::OnceLock;
+{% endif %}
 use opentelemetry_otlp::{MetricExporter, SpanExporter};
 use opentelemetry_sdk::{metrics::SdkMeterProvider, trace::SdkTracerProvider, Resource};
-use std::sync::OnceLock;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Keeps telemetry providers alive until the application shuts down.
@@ -23,8 +26,8 @@ impl Drop for Telemetry {
     }
 }
 
+{% if use_axum %}
 static HTTP_REQUESTS: OnceLock<Counter<u64>> = OnceLock::new();
-static GRPC_REQUESTS: OnceLock<Counter<u64>> = OnceLock::new();
 
 /// Records an HTTP request in the OpenTelemetry metrics pipeline.
 pub fn record_http_request() {
@@ -36,6 +39,9 @@ pub fn record_http_request() {
         })
         .add(1, &[]);
 }
+{% endif %}
+{% if use_grpc %}
+static GRPC_REQUESTS: OnceLock<Counter<u64>> = OnceLock::new();
 
 /// Records a gRPC request in the OpenTelemetry metrics pipeline.
 pub fn record_grpc_request() {
@@ -47,6 +53,7 @@ pub fn record_grpc_request() {
         })
         .add(1, &[]);
 }
+{% endif %}
 
 /// Initializes OTLP trace and metric exporters and connects tracing spans to OpenTelemetry.
 pub fn init() -> anyhow::Result<Telemetry> {
