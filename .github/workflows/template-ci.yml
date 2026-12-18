@@ -233,6 +233,66 @@ jobs:
             use_config: false
             use_grpc: true
             use_observability: true
+          - name: binary-graphql
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: true
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: false
+            use_observability: false
+            use_graphql: true
+            use_api_docs: false
+          - name: binary-api-docs
+            crate_type: bin
+            architecture: minimal
+            license: MIT
+            use_tokio: false
+            use_tracing: false
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: false
+            use_observability: false
+            use_graphql: false
+            use_api_docs: true
+          - name: binary-graphql-api-docs
+            crate_type: bin
+            architecture: modular
+            license: MIT
+            use_tokio: false
+            use_tracing: true
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: false
+            use_observability: false
+            use_graphql: true
+            use_api_docs: true
+          - name: binary-axum-grpc-graphql-docs
+            crate_type: bin
+            architecture: modular
+            license: MIT
+            use_tokio: false
+            use_tracing: true
+            use_axum: true
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
+            use_graphql: true
+            use_api_docs: true
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -284,6 +344,8 @@ jobs:
           use_config=${{ matrix.use_config }}
           use_grpc=${{ matrix.use_grpc }}
           use_observability=${{ matrix.use_observability }}
+          use_graphql=${{ matrix.use_graphql || false }}
+          use_api_docs=${{ matrix.use_api_docs || false }}
           EOF
           cd "${{ runner.temp }}"
           cargo generate --path "$GITHUB_WORKSPACE" --name smoke-${{ matrix.name }} --${{ matrix.crate_type }} --vcs none --silent --template-values-file "${{ runner.temp }}/template-values.txt"
@@ -326,7 +388,21 @@ jobs:
             if [ "${{ matrix.use_grpc }}" = "true" ]; then
               grep -q 'pub mod grpc;' "$project/src/lib.rs"
             fi
-            if [ "${{ matrix.use_observability }}" = "true" ]; then
+            if [ "${{ matrix.use_graphql || false }}" = "true" ]; then
+            test -f "$project/src/graphql.rs"
+            grep -q 'async-graphql-axum' "$project/Cargo.toml"
+            grep -q 'graphql::router()' "$project/src/main.rs"
+          else
+            test ! -e "$project/src/graphql.rs"
+          fi
+          if [ "${{ matrix.use_api_docs || false }}" = "true" ]; then
+            test -f "$project/src/api_docs.rs"
+            grep -q 'utoipa-axum' "$project/Cargo.toml"
+            grep -q 'api_docs::router()' "$project/src/main.rs"
+          else
+            test ! -e "$project/src/api_docs.rs"
+          fi
+          if [ "${{ matrix.use_observability }}" = "true" ]; then
               grep -q 'pub mod observability;' "$project/src/lib.rs"
             fi
             test ! -e "$project/Dockerfile"
@@ -457,6 +533,29 @@ jobs:
           grep -q 'Hello' "${{ runner.temp }}/http-response"
           buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response"
           grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
+      - name: Smoke test GraphQL and API documentation
+        if: matrix.crate_type == 'bin' && (matrix.use_graphql || matrix.use_api_docs)
+        working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
+        run: |
+          cargo run > "${{ runner.temp }}/api-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ > "${{ runner.temp }}/api-index"; then break; fi
+            sleep 1
+          done
+          if [ "${{ matrix.use_graphql || false }}" = "true" ]; then
+            curl --fail --silent http://127.0.0.1:3000/graphiql | grep -q 'GraphiQL'
+            curl --fail --silent -X POST http://127.0.0.1:3000/graphql \
+              -H 'content-type: application/json' \
+              --data '{"query":"{ hello(name: \"Tilt\") }"}' | grep -q 'Hello, Tilt!'
+          fi
+          if [ "${{ matrix.use_api_docs || false }}" = "true" ]; then
+            curl --fail --silent http://127.0.0.1:3000/docs | grep -q 'Scalar'
+            curl --fail --silent http://127.0.0.1:3000/openapi.json | grep -q '"/health"'
+            curl --fail --silent http://127.0.0.1:3000/health | grep -q '"ok"'
+            curl --fail --silent http://127.0.0.1:3000/version | grep -q '"version"'
+          fi
       - name: Rustdoc
         run: cargo doc --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml --no-deps
       - name: Check dependency usage
