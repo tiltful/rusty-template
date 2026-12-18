@@ -100,7 +100,7 @@ ignore = ["NOTICE"]
 init = ["scripts/init.rhai"]
 
 [conditional.'use_grpc == false']
-ignore = ["build.rs", "buf.yaml", "proto"]
+ignore = ["build.rs", "buf.yaml", "proto", "src/grpc.rs"]
 
 [conditional.'use_observability == false']
 ignore = ["src/observability.rs", "docker-compose.observability.yml", "observability"]
