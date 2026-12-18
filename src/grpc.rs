@@ -48,7 +48,7 @@ use proto::{
 };
 use tonic::{Request, Response, Status};
 use tonic_prost as _;
-{% unless use_axum %}
+{% unless use_axum or use_graphql or use_api_docs %}
 use tonic::transport::Server;
 {% endunless %}
 
@@ -75,7 +75,7 @@ impl GreetingService for Greeting {
     }
 }
 
-{% if use_axum %}
+{% if use_axum or use_graphql or use_api_docs %}
 /// Merges the gRPC services into the existing Axum router.
 ///
 /// HTTP and gRPC then share the same TCP listener. Axum handles HTTP routes,
@@ -102,7 +102,7 @@ pub async fn merge_into(app: axum::Router) -> anyhow::Result<axum::Router> {
 }
 {% endif %}
 
-{% unless use_axum %}
+{% unless use_axum or use_graphql or use_api_docs %}
 /// Runs the gRPC server with health checking and server reflection.
 pub async fn serve(port: u16) -> anyhow::Result<()> {
     let addr = ([0, 0, 0, 0], port).into();
