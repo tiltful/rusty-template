@@ -535,8 +535,17 @@ jobs:
           else
             grep -q 'Hello, world!' "${{ runner.temp }}/http-response"
           fi
-          buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response"
-          grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
+          for attempt in $(seq 1 30); do
+            if buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response" 2> "${{ runner.temp }}/grpc-error"; then
+              break
+            fi
+            sleep 1
+          done
+          if ! grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"; then
+            cat "${{ runner.temp }}/grpc-error"
+            cat "${{ runner.temp }}/server.log"
+            exit 1
+          fi
       - name: Smoke test GraphQL and API documentation
         if: matrix.crate_type == 'bin' && (matrix.use_graphql || matrix.use_api_docs)
         working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
