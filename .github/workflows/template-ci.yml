@@ -530,7 +530,7 @@ jobs:
             fi
             sleep 1
           done
-          grep -q 'Hello' "${{ runner.temp }}/http-response"
+          grep -q 'Service is running' "${{ runner.temp }}/http-response"
           buf curl --http2-prior-knowledge --protocol grpc --schema . --data '{"name":"Tilt"}' http://127.0.0.1:3000/greeting.v1.GreetingService/SayHello > "${{ runner.temp }}/grpc-response"
           grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
       - name: Smoke test GraphQL and API documentation
