@@ -202,6 +202,9 @@ async fn main() -> anyhow::Result<()> {
 {% elsif use_tokio or use_sqlx or use_redis or use_reqwest or use_grpc or use_observability %}
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
     {% if use_observability %}
     let _telemetry = observability::init()?;
     {% elsif use_tracing %}
