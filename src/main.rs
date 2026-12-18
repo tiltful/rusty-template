@@ -4,11 +4,11 @@
 
 #![forbid(unsafe_code)]
 
-{% if architecture == "modular" %}
+{% if architecture == "modular" and use_graphql == false and use_api_docs == false %}
 mod app;
 mod presentation;
 mod state;
-{% elsif architecture == "ddd" %}
+{% elsif architecture == "ddd" and use_graphql == false and use_api_docs == false %}
 mod application;
 mod domain;
 mod infrastructure;
@@ -28,7 +28,7 @@ mod api_docs;
 mod observability;
 {% endif %}
 
-{% if use_tracing %}
+{% if use_tracing and use_observability == false %}
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 fn init_tracing() {
@@ -97,7 +97,7 @@ fn init_integrations() -> anyhow::Result<{% if use_config %}Settings{% else %}()
 }
 {% endif %}
 {% if use_axum or use_graphql or use_api_docs %}
-{% if architecture == "minimal" %}
+{% if architecture == "minimal" or use_graphql or use_api_docs %}
 use axum::{routing::get, Router};
 {% else %}
 use axum::{extract::State, routing::get, Router};
@@ -194,7 +194,7 @@ async fn main() -> anyhow::Result<()> {
     init_integrations()?;
     {% endif %}
 
-{% if architecture == "minimal" %}
+{% if architecture == "minimal" or use_graphql or use_api_docs %}
     let app = Router::new()
         .route("/", get(|| async { {% if use_observability %}observability::record_http_request(); {% endif %}{% if use_graphql or use_api_docs %}index_html(){% else %}"Hello, world!"{% endif %} }))
         .layer(CompressionLayer::new());
