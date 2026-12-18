@@ -426,7 +426,7 @@ jobs:
           APP_PORT: "8080"
         run: cargo test --manifest-path ${{ runner.temp }}/smoke-${{ matrix.name }}/Cargo.toml
       - name: Smoke test standalone gRPC
-        if: matrix.use_grpc && !matrix.use_axum
+        if: matrix.crate_type == 'bin' && matrix.use_grpc && !matrix.use_axum
         working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
         env:
           PORT: "3000"
@@ -442,7 +442,7 @@ jobs:
           done
           grep -q 'Hello, Tilt!' "${{ runner.temp }}/grpc-response"
       - name: Smoke test HTTP and gRPC on the shared port
-        if: matrix.use_grpc && matrix.use_axum
+        if: matrix.crate_type == 'bin' && matrix.use_grpc && matrix.use_axum
         working-directory: ${{ runner.temp }}/smoke-${{ matrix.name }}
         run: |
           cargo run > "${{ runner.temp }}/server.log" 2>&1 &
