@@ -33,6 +33,14 @@ fn init_tracing() {
         .init();
 }
 {% endif %}
+{% if use_config or use_observability %}
+fn load_dotenv() -> anyhow::Result<()> {
+    if std::path::Path::new(".env").is_file() {
+        dotenvy::dotenv()?;
+    }
+    Ok(())
+}
+{% endif %}
 {% if use_config %}
 #[derive(Debug, serde::Deserialize)]
 #[serde(default)]
@@ -47,10 +55,6 @@ impl Default for Settings {
 }
 
 fn load_settings() -> anyhow::Result<Settings> {
-    if std::path::Path::new(".env").is_file() {
-        dotenvy::dotenv()?;
-    }
-
     Ok(config::Config::builder()
         .add_source(config::File::with_name("config").required(false))
         .add_source(config::Environment::with_prefix("APP").prefix_separator("_").separator("__").try_parsing(true))
@@ -133,6 +137,9 @@ async fn shutdown_signal() {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
     {% if use_observability %}
     let _telemetry = observability::init()?;
     tracing::info!("OpenTelemetry initialized");
@@ -224,6 +231,9 @@ async fn main() -> anyhow::Result<()> {
 {% else %}
 {% if use_config %}
 fn main() -> anyhow::Result<()> {
+    {% if use_config or use_observability %}
+    load_dotenv()?;
+    {% endif %}
     {% if use_tracing %}
     init_tracing();
     {% endif %}
@@ -239,6 +249,9 @@ fn main() -> anyhow::Result<()> {
 }
 {% else %}
 fn main() {
+    {% if use_config or use_observability %}
+    load_dotenv().expect("failed to load .env");
+    {% endif %}
     {% if architecture != "minimal" %}
     run_architecture();
     {% elsif use_tracing %}
