@@ -207,6 +207,19 @@ jobs:
             use_config: false
             use_grpc: true
             use_observability: true
+          - name: library-grpc-otel
+            crate_type: lib
+            architecture: minimal
+            license: Apache-2.0
+            use_tokio: false
+            use_tracing: false
+            use_axum: false
+            use_sqlx: false
+            use_redis: false
+            use_reqwest: false
+            use_config: false
+            use_grpc: true
+            use_observability: true
           - name: binary-axum-grpc-otel
             crate_type: bin
             architecture: modular
@@ -310,6 +323,12 @@ jobs:
             test ! -e "$project/.github/workflows/release.yml"
             test -f "$project/src/lib.rs"
             test ! -e "$project/src/main.rs"
+            if [ "${{ matrix.use_grpc }}" = "true" ]; then
+              grep -q 'pub mod grpc;' "$project/src/lib.rs"
+            fi
+            if [ "${{ matrix.use_observability }}" = "true" ]; then
+              grep -q 'pub mod observability;' "$project/src/lib.rs"
+            fi
             test ! -e "$project/Dockerfile"
             ! grep -q '^\[tasks.run\]' "$project/Makefile.toml"
             ! grep -q '^\[tasks.docker-build\]' "$project/Makefile.toml"
@@ -327,6 +346,7 @@ jobs:
             grep -q '^\[tasks.docker-build\]' "$project/Makefile.toml"
           fi
           if [ "${{ matrix.use_grpc }}" = "true" ]; then
+            test -f "$project/src/grpc.rs"
             test -f "$project/build.rs"
             test -f "$project/buf.yaml"
             test -f "$project/proto/greeting/v1/greeting.proto"
@@ -339,6 +359,7 @@ jobs:
               grep -q 'grpc::merge_into(app)' "$project/src/main.rs"
             fi
           else
+            test ! -e "$project/src/grpc.rs"
             test ! -e "$project/build.rs"
             test ! -e "$project/proto"
             test ! -e "$project/buf.yaml"
